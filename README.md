@@ -568,3 +568,5 @@ docker compose --env-file .env.production up -d --wait
 ```
 
 For an existing deployment, back up PostgreSQL and stop the application during the upgrade. Reconcile any existing discrepancy between the stored balance and the signed sum of that account's ledger entries. Once PINs are hashed or the new version posts operations, recover the pre-upgrade state from the backup and reconcile subsequent ledger activity if rollback is necessary.
+
+Run the k6 smoke test against an isolated test instance. Set `BASE_URL` and `ATM_PASSWORD` in its environment and run `SMOKE=1 k6 run k6-tests/full-api-test.js`. Omit `SMOKE` to run the staged load test.
