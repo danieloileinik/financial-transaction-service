@@ -10,50 +10,51 @@ namespace FinancialTransactionService.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropPrimaryKey(
-                name: "PK_Transactions",
-                table: "Transactions");
+            migrationBuilder.DropPrimaryKey(name: "PK_Transactions", table: "Transactions");
 
-            migrationBuilder.DropPrimaryKey(
-                name: "PK_Accounts",
-                table: "Accounts");
+            migrationBuilder.DropPrimaryKey(name: "PK_Accounts", table: "Accounts");
 
-            migrationBuilder.EnsureSchema(
-                name: "public");
+            migrationBuilder.EnsureSchema(name: "public");
 
             migrationBuilder.RenameTable(
                 name: "Transactions",
                 newName: "transactions",
-                newSchema: "public");
+                newSchema: "public"
+            );
 
             migrationBuilder.RenameTable(
                 name: "Accounts",
                 newName: "accounts",
-                newSchema: "public");
+                newSchema: "public"
+            );
 
             migrationBuilder.RenameIndex(
                 name: "IX_Transactions_AccountId_Timestamp",
                 schema: "public",
                 table: "transactions",
-                newName: "IX_transactions_AccountId_Timestamp");
+                newName: "IX_transactions_AccountId_Timestamp"
+            );
 
             migrationBuilder.RenameIndex(
                 name: "IX_Transactions_AccountId",
                 schema: "public",
                 table: "transactions",
-                newName: "IX_transactions_AccountId");
+                newName: "IX_transactions_AccountId"
+            );
 
             migrationBuilder.AddPrimaryKey(
                 name: "PK_transactions",
                 schema: "public",
                 table: "transactions",
-                column: "Id");
+                column: "Id"
+            );
 
             migrationBuilder.AddPrimaryKey(
                 name: "PK_accounts",
                 schema: "public",
                 table: "accounts",
-                column: "Id");
+                column: "Id"
+            );
         }
 
         /// <inheritdoc />
@@ -62,42 +63,42 @@ namespace FinancialTransactionService.Infrastructure.Migrations
             migrationBuilder.DropPrimaryKey(
                 name: "PK_transactions",
                 schema: "public",
-                table: "transactions");
+                table: "transactions"
+            );
 
             migrationBuilder.DropPrimaryKey(
                 name: "PK_accounts",
                 schema: "public",
-                table: "accounts");
+                table: "accounts"
+            );
 
             migrationBuilder.RenameTable(
                 name: "transactions",
                 schema: "public",
-                newName: "Transactions");
+                newName: "Transactions"
+            );
 
-            migrationBuilder.RenameTable(
-                name: "accounts",
-                schema: "public",
-                newName: "Accounts");
+            migrationBuilder.RenameTable(name: "accounts", schema: "public", newName: "Accounts");
 
             migrationBuilder.RenameIndex(
                 name: "IX_transactions_AccountId_Timestamp",
                 table: "Transactions",
-                newName: "IX_Transactions_AccountId_Timestamp");
+                newName: "IX_Transactions_AccountId_Timestamp"
+            );
 
             migrationBuilder.RenameIndex(
                 name: "IX_transactions_AccountId",
                 table: "Transactions",
-                newName: "IX_Transactions_AccountId");
+                newName: "IX_Transactions_AccountId"
+            );
 
             migrationBuilder.AddPrimaryKey(
                 name: "PK_Transactions",
                 table: "Transactions",
-                column: "Id");
+                column: "Id"
+            );
 
-            migrationBuilder.AddPrimaryKey(
-                name: "PK_Accounts",
-                table: "Accounts",
-                column: "Id");
+            migrationBuilder.AddPrimaryKey(name: "PK_Accounts", table: "Accounts", column: "Id");
         }
     }
 }
