@@ -6,12 +6,10 @@ namespace FinancialTransactionService.Application.UseCases.Accounts;
 
 public class DeleteAccountHandler(IAccountRepository accountRepository)
 {
-    public async Task<ErrorOr<Success>> Execute(Guid accountId)
+    public async Task<ErrorOr<Success>> Execute(Guid accountId, CancellationToken ct = default)
     {
-        var account = await accountRepository.GetByIdAsync(accountId);
-        if (account is null) return AccountErrors.NotFound(accountId);
-
-        await accountRepository.DeleteAsync(accountId);
-        return Result.Success;
+        return await accountRepository.DeleteAsync(accountId, ct)
+            ? Result.Success
+            : AccountErrors.NotFound(accountId);
     }
 }

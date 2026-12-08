@@ -2,7 +2,6 @@ using ErrorOr;
 using FinancialTransactionService.Application.Abstractions.Persistence;
 using FinancialTransactionService.Application.Dto.Requests;
 using FinancialTransactionService.Application.Dto.Responses;
-using FinancialTransactionService.Application.Extensions;
 using FinancialTransactionService.Domain;
 using FinancialTransactionService.Domain.Models;
 using FinancialTransactionService.Domain.ValueObjects;
@@ -28,7 +27,7 @@ public class CreateAccountHandler(
         accountRepository.Add(account);
         await unitOfWork.SaveChangesAsync(ct);
 
-        return account.ToResponse();
+        return new AccountResponse(account.Id);
     }
 
     public async Task<ErrorOr<AccountResponse>> Execute(CancellationToken ct = default)
@@ -44,6 +43,6 @@ public class CreateAccountHandler(
 
         await unitOfWork.SaveChangesAsync(ct);
 
-        return account.ToResponse();
+        return new AccountResponse(account.Id);
     }
 }

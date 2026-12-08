@@ -6,6 +6,8 @@ namespace FinancialTransactionService.Infrastructure.Persistence;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    internal const string TransactionDiscriminator = "TransactionType";
+
     public DbSet<Account> Accounts => Set<Account>();
 
     public DbSet<Transaction> Transactions => Set<Transaction>();
@@ -67,7 +69,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 .HasPrecision(18, 2);
 
             entity
-                .HasDiscriminator<string>("TransactionType")
+                .HasDiscriminator<string>(TransactionDiscriminator)
                 .HasValue<DepositTransaction>("Deposit")
                 .HasValue<WithdrawTransaction>("Withdraw");
 

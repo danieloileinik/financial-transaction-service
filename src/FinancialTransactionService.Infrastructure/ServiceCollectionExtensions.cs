@@ -21,6 +21,7 @@ public static class ServiceCollectionExtensions
                 options.UseNpgsql(configuration.GetConnectionString("DefaultConnection"));
             })
             .AddScoped<IAccountRepository, AccountRepository>()
+            .AddScoped<IAccountQueries, AccountQueries>()
             .AddScoped<ITransactionsRepository, TransactionsRepository>()
             .AddSingleton<IPasswordHasher, PasswordHasher>()
             .AddSingleton<ITokenService, JwtTokenService>()

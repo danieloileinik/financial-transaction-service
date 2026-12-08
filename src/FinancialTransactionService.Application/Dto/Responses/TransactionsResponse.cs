@@ -1,6 +1,16 @@
 ﻿namespace FinancialTransactionService.Application.Dto.Responses;
 
-public record TransactionsResponse(IReadOnlyList<TransactionsResponse.TransactionResponse> Transactions)
+public record TransactionsResponse(
+    IReadOnlyList<TransactionsResponse.TransactionResponse> Transactions,
+    TransactionsResponse.Cursor? NextCursor = null
+)
 {
-    public record TransactionResponse(string Type, decimal Amount, DateTimeOffset Timestamp);
+    public record TransactionResponse(
+        string Type,
+        decimal Amount,
+        DateTimeOffset Timestamp,
+        Guid Id
+    );
+
+    public record Cursor(DateTimeOffset Timestamp, Guid Id);
 }

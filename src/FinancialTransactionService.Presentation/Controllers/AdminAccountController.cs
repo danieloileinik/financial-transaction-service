@@ -40,9 +40,9 @@ public class AdminAccountController(
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> DeleteAccount(Guid id)
+    public async Task<IActionResult> DeleteAccount(Guid id, CancellationToken ct)
     {
-        var result = await deleteAccountHandler.Execute(id);
+        var result = await deleteAccountHandler.Execute(id, ct);
         return result.IsError ? ErrorHandler.Handle(result) : NoContent();
     }
 
