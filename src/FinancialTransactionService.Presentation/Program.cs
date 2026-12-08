@@ -1,69 +1,23 @@
-﻿using System.Text;
-using FinancialTransactionService.Application;
-using FinancialTransactionService.Application.Abstractions.Security;
 using FinancialTransactionService.Application.Extensions;
 using FinancialTransactionService.Infrastructure;
-using FinancialTransactionService.Infrastructure.Security;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
 
 namespace FinancialTransactionService.Presentation;
 
 public class Program
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+        builder.Services.AddApplication().AddInfrastructure(builder.Configuration).AddPresentation(builder.Configuration);
 
-        var jwtSettings = builder.Configuration.GetSection("JwtSettings");
-        builder.Services.Configure<JwtSettings>(jwtSettings);
-        builder
-            .Services
-            .AddAuthentication(options =>
-            {
-                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-            })
-            .AddJwtBearer(options =>
-            {
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidateLifetime = true,
-                    ValidateIssuerSigningKey = true,
-                    ValidIssuer = jwtSettings["Issuer"],
-                    ValidAudience = jwtSettings["Audience"],
-                    IssuerSigningKey = new SymmetricSecurityKey(
-                        Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]!)
-                    )
-                };
-            });
-        builder.Services.AddAuthorization(options =>
-        {
-            options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
-        });
-
-        builder
-            .Services
-            .AddApplication()
-            .AddInfrastructure(builder.Configuration)
-            .AddSingleton<ISystemPasswordProvider>(_ =>
-            {
-                var password = builder.Configuration["AdminPassword"] ??
-                               throw new ArgumentException("AdminPassword is required");
-                return new SystemPasswordProvider(password);
-            })
-            .AddControllers();
-
-        var app = builder.Build();
-        app.MapGet("/health", () => "OK");
+        await using var app = builder.Build();
         app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
 
+        app.MapGet("/health", () => "OK");
         app.MapControllers();
 
-        app.Run();
+        await app.RunAsync();
     }
 }
