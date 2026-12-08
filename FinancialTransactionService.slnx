@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="docker-compose.yml" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/FinancialTransactionService.Application/FinancialTransactionService.Application.csproj" />
+    <Project Path="src/FinancialTransactionService.Domain/FinancialTransactionService.Domain.csproj" />
+    <Project Path="src/FinancialTransactionService.Infrastructure/FinancialTransactionService.Infrastructure.csproj" />
+    <Project Path="src/FinancialTransactionService.Presentation/FinancialTransactionService.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FinancialTransactionService.IntegrationTests/FinancialTransactionService.IntegrationTests.csproj" />
+    <Project Path="tests/FinancialTransactionService.Tests/FinancialTransactionService.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -4,7 +4,6 @@ WORKDIR /app
 RUN dotnet tool install --global dotnet-ef
 ENV PATH="$PATH:/root/.dotnet/tools"
 
-COPY FinancialTransactionService.sln .
 COPY src/FinancialTransactionService.Domain/FinancialTransactionService.Domain.csproj src/FinancialTransactionService.Domain/
 COPY src/FinancialTransactionService.Application/FinancialTransactionService.Application.csproj src/FinancialTransactionService.Application/
 COPY src/FinancialTransactionService.Infrastructure/FinancialTransactionService.Infrastructure.csproj src/FinancialTransactionService.Infrastructure/
