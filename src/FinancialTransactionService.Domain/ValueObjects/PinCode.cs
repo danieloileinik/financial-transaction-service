@@ -15,9 +15,9 @@ public readonly record struct PinCode
 
     public string Value { get; }
 
-    public static ErrorOr<PinCode> Create(string value)
+    public static ErrorOr<PinCode> Create(string? value)
     {
-        return value.Length != Length || !value.All(char.IsDigit)
+        return value is not { Length: Length } || !value.All(char.IsDigit)
             ? ValueObjectErrors.InvalidPinFormat
             : new PinCode(value);
     }

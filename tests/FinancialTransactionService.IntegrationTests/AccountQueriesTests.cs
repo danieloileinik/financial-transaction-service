@@ -9,8 +9,8 @@ using Xunit;
 
 namespace FinancialTransactionService.IntegrationTests;
 
+[Collection(nameof(PostgreSqlCollection))]
 public class AccountQueriesTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
 {
     [Fact]
     public async Task ProjectsBalanceAndBothTransactionTypesForTheRequestedAccount()
@@ -48,13 +48,15 @@ public class AccountQueriesTests(CustomWebApplicationFactory factory)
             "Withdraw",
             3.25m,
             last,
-            withdrawal.Id
+            withdrawal.Id,
+            null
         );
         var credit = new TransactionsResponse.TransactionResponse(
             "Deposit",
             20.50m,
             first,
-            deposit.Id
+            deposit.Id,
+            null
         );
         Assert.Equal([debit, credit], history);
         Assert.Equal(debit, Assert.Single(filtered!.Transactions));

@@ -8,10 +8,11 @@ public class Program
     public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
-        builder.Services.AddApplication().AddInfrastructure(builder.Configuration).AddPresentation(builder.Configuration);
+        builder.Services.AddApplication().AddInfrastructure().AddPresentation();
 
         await using var app = builder.Build();
         app.UseRouting();
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
 

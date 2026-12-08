@@ -10,6 +10,7 @@ namespace FinancialTransactionService.Tests;
 public class AccountTests
 {
     private readonly IPasswordHasher _fakeHasher = new FakePasswordHasher();
+    private readonly IPinHasher _fakePinHasher = new FakePinHasher();
 
     [Fact]
     public void Constructor_Default_ShouldCreateWithZeroBalanceAndUnlocked()
@@ -123,10 +124,10 @@ public class AccountTests
         var pin = PinCode.Create("1234").Value;
 
         // Act
-        account.SetPin(pin);
+        account.SetPin(pin, _fakePinHasher);
 
         // Assert
-        account.VerifyPin(pin).Should().BeTrue();
+        account.VerifyPin(pin, _fakePinHasher).Should().BeTrue();
     }
 
     [Fact]
@@ -134,10 +135,13 @@ public class AccountTests
     {
         // Arrange
         var account = new Account();
-        account.SetPin(PinCode.Create("5678").Value);
+        account.SetPin(PinCode.Create("5678").Value, _fakePinHasher);
 
-        // Act & Assert
-        account.VerifyPin(PinCode.Create("1234").Value).Should().BeFalse();
+        // Act
+        var matches = account.VerifyPin(PinCode.Create("1234").Value, _fakePinHasher);
+
+        // Assert
+        matches.Should().BeFalse();
     }
 
     [Fact]
@@ -200,18 +204,5 @@ public class AccountTests
         account.Lock();
         account.Unlock();
         account.IsLocked.Should().BeFalse();
-    }
-}
-
-public class FakePasswordHasher : IPasswordHasher
-{
-    public string Hash(string password)
-    {
-        return $"HASHED_{password}";
-    }
-
-    public bool Verify(string password, string hash)
-    {
-        return hash == $"HASHED_{password}";
     }
 }

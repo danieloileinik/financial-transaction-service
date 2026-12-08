@@ -39,18 +39,53 @@ namespace FinancialTransactionService.Infrastructure.Migrations
                     b.Property<bool>("IsLocked")
                         .HasColumnType("boolean");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<string>("_password")
                         .HasColumnType("text")
                         .HasColumnName("PasswordHash");
 
-                    b.Property<string>("_pinCode")
-                        .HasMaxLength(4)
-                        .HasColumnType("character varying(4)")
-                        .HasColumnName("PinCode");
+                    b.Property<string>("_pinHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("PinHash");
 
                     b.HasKey("Id");
 
                     b.ToTable("accounts", "public");
+                });
+
+            modelBuilder.Entity("FinancialTransactionService.Domain.Models.MoneyOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid?>("ReceiverId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Timestamp")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_money_operations");
+
+                    b.ToTable("money_operations", "public");
                 });
 
             modelBuilder.Entity("FinancialTransactionService.Domain.Models.Transaction", b =>
@@ -65,6 +100,9 @@ namespace FinancialTransactionService.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<Guid?>("OperationId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("Timestamp")
                         .HasColumnType("timestamp with time zone");
 
@@ -75,10 +113,10 @@ namespace FinancialTransactionService.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AccountId");
+                    b.HasIndex("OperationId");
 
-                    b.HasIndex("AccountId", "Timestamp")
-                        .IsDescending();
+                    b.HasIndex("AccountId", "Timestamp", "Id")
+                        .IsDescending(false, true, true);
 
                     b.ToTable("transactions", "public");
 
@@ -99,6 +137,13 @@ namespace FinancialTransactionService.Infrastructure.Migrations
                     b.HasBaseType("FinancialTransactionService.Domain.Models.Transaction");
 
                     b.HasDiscriminator().HasValue("Withdraw");
+                });
+
+            modelBuilder.Entity("FinancialTransactionService.Domain.Models.Transaction", b =>
+                {
+                    b.HasOne("FinancialTransactionService.Domain.Models.MoneyOperation", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId");
                 });
 #pragma warning restore 612, 618
         }

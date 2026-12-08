@@ -9,7 +9,8 @@ public record TransactionsResponse(
         string Type,
         decimal Amount,
         DateTimeOffset Timestamp,
-        Guid Id
+        Guid Id,
+        Guid? OperationId
     );
 
     public record Cursor(DateTimeOffset Timestamp, Guid Id);

@@ -6,7 +6,8 @@ using Xunit;
 
 namespace FinancialTransactionService.IntegrationTests;
 
-public class AuthControllerTests(CustomWebApplicationFactory factory) : IClassFixture<CustomWebApplicationFactory>
+[Collection(nameof(PostgreSqlCollection))]
+public class AuthControllerTests(CustomWebApplicationFactory factory)
 {
     [Fact]
     public async Task UserAtmAuth_ValidPin_Returns200WithJwt()
@@ -77,7 +78,7 @@ public class AuthControllerTests(CustomWebApplicationFactory factory) : IClassFi
     {
         // Arrange
         var client = factory.CreateClient();
-        var request = new AdminAuthRequest("TestAdminPassword");
+        var request = new SystemAuthRequest(CustomWebApplicationFactory.AdminPassword);
 
         // Act
         var response = await client.PostAsJsonAsync("/api/auth/admin", request);
@@ -93,7 +94,7 @@ public class AuthControllerTests(CustomWebApplicationFactory factory) : IClassFi
     {
         // Arrange
         var client = factory.CreateClient();
-        var request = new AdminAuthRequest("WrongPassword");
+        var request = new SystemAuthRequest("WrongPassword");
 
         // Act
         var response = await client.PostAsJsonAsync("/api/auth/admin", request);

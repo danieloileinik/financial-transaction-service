@@ -1,11 +1,10 @@
-using FinancialTransactionService.Application.Abstractions.Security;
+using System.Security.Cryptography;
 using FinancialTransactionService.Infrastructure.Persistence;
-using FinancialTransactionService.Infrastructure.Security;
 using FinancialTransactionService.Presentation;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Testcontainers.PostgreSql;
 using Xunit;
 
@@ -13,48 +12,60 @@ namespace FinancialTransactionService.IntegrationTests;
 
 public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private PostgreSqlContainer? _postgresContainer;
+    internal const string AdminPassword = "IntegrationAdminCredential";
+    internal const string AtmPassword = "IntegrationAtmCredential";
 
-    [Obsolete("Obsolete")]
+    private readonly PostgreSqlContainer _postgresContainer = new PostgreSqlBuilder("postgres:15.1")
+        .WithDatabase("testdb")
+        .WithUsername("testuser")
+        .WithPassword("testpass")
+        .Build();
+
+    internal string ConnectionString => _postgresContainer.GetConnectionString();
+    internal string PinHashKey { get; } =
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
     public async Task InitializeAsync()
     {
-        _postgresContainer = new PostgreSqlBuilder()
-            .WithDatabase("testdb")
-            .WithUsername("testuser")
-            .WithPassword("testpass")
-            .Build();
-
         await _postgresContainer.StartAsync();
 
-        using var scope = Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-        // await db.Database.EnsureDeletedAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(ConnectionString)
+            .Options;
+        await using var db = new AppDbContext(options);
         await db.Database.MigrateAsync();
     }
 
-    public new async Task DisposeAsync()
+    async Task IAsyncLifetime.DisposeAsync()
     {
-        if (_postgresContainer != null) await _postgresContainer.DisposeAsync();
+        try
+        {
+            await base.DisposeAsync();
+        }
+        finally
+        {
+            await _postgresContainer.DisposeAsync();
+        }
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.ConfigureServices(services =>
-        {
-            var dbDescriptors = services
-                .Where(d => d.ServiceType.Namespace?.Contains("EntityFrameworkCore") == true
-                            || d.ServiceType == typeof(AppDbContext))
-                .ToList();
-
-            foreach (var d in dbDescriptors) services.Remove(d);
-
-            var connectionString = _postgresContainer?.GetConnectionString()
-                                   ?? "Host=localhost;Port=5432;Database=testdb;Username=testuser;Password=testpass";
-
-            services.AddDbContext<AppDbContext>(options => { options.UseNpgsql(connectionString); });
-
-            services.AddSingleton<ISystemPasswordProvider>(_ => new SystemPasswordProvider("TestAdminPassword"));
-        });
+        builder.ConfigureAppConfiguration(
+            (_, configuration) =>
+            {
+                configuration.AddInMemoryCollection(
+                    new Dictionary<string, string?>
+                    {
+                        ["ConnectionStrings:DefaultConnection"] = ConnectionString,
+                        ["JwtSettings:SecretKey"] = Convert.ToHexString(
+                            RandomNumberGenerator.GetBytes(32)
+                        ),
+                        ["Security:AdminPassword"] = AdminPassword,
+                        ["Security:AtmPassword"] = AtmPassword,
+                        ["Security:PinHashKey"] = PinHashKey,
+                    }
+                );
+            }
+        );
     }
 }

@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Security.Cryptography;
 using ErrorOr;
 using FinancialTransactionService.Application.Abstractions.Persistence;
 using FinancialTransactionService.Application.Dto.Requests;
@@ -11,38 +13,43 @@ namespace FinancialTransactionService.Application.UseCases.Accounts;
 public class CreateAccountHandler(
     IAccountRepository accountRepository,
     IPasswordHasher passwordHasher,
-    IUnitOfWork unitOfWork)
+    IPinHasher pinHasher,
+    IUnitOfWork unitOfWork
+)
 {
     public async Task<ErrorOr<AccountResponse>> Execute(
         RegisterRequest request,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         var pin = PinCode.Create(request.Pin);
-        if (pin.IsError) return pin.FirstError;
+        if (pin.IsError)
+            return pin.FirstError;
 
-        var account = new Account();
-        account.SetPin(pin.Value);
-        account.SetPassword(request.Password, passwordHasher);
-
-        accountRepository.Add(account);
-        await unitOfWork.SaveChangesAsync(ct);
-
-        return new AccountResponse(account.Id);
+        return await Create(pin.Value, request.Password, ct);
     }
 
-    public async Task<ErrorOr<AccountResponse>> Execute(CancellationToken ct = default)
+    public Task<ErrorOr<AccountResponse>> Execute(CancellationToken ct = default)
+    {
+        var pin = PinCode.Create(
+            RandomNumberGenerator.GetInt32(10000).ToString("D4", CultureInfo.InvariantCulture)
+        );
+        var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+        return Create(pin.Value, password, ct);
+    }
+
+    private async Task<ErrorOr<AccountResponse>> Create(
+        PinCode pin,
+        string password,
+        CancellationToken ct
+    )
     {
         var account = new Account();
-
-        var pin = PinCode.Create(Random.Shared.Next(1000, 10000).ToString());
-        var password = Guid.NewGuid().ToString()[..12];
-        account.SetPin(pin.Value);
+        account.SetPin(pin, pinHasher);
         account.SetPassword(password, passwordHasher);
-
         accountRepository.Add(account);
 
-        await unitOfWork.SaveChangesAsync(ct);
-
-        return new AccountResponse(account.Id);
+        var saved = await unitOfWork.SaveChangesAsync(ct);
+        return saved.IsError ? saved.FirstError : new AccountResponse(account.Id);
     }
 }

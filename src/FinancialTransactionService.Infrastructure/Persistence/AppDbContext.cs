@@ -7,10 +7,14 @@ namespace FinancialTransactionService.Infrastructure.Persistence;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     internal const string TransactionDiscriminator = "TransactionType";
+    internal const string PinHashProperty = "_pinHash";
+    internal const string MoneyOperationKey = "PK_money_operations";
 
     public DbSet<Account> Accounts => Set<Account>();
 
     public DbSet<Transaction> Transactions => Set<Transaction>();
+
+    public DbSet<MoneyOperation> MoneyOperations => Set<MoneyOperation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,30 +29,36 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.HasQueryFilter(a => !EF.Property<bool>(a, "IsDeleted"));
 
             entity.Property(a => a.IsLocked);
+            entity.Property<uint>("Version").IsRowVersion();
 
             entity
                 .Property(a => a.Balance)
                 .HasColumnName("Balance")
                 .HasPrecision(18, 2)
-                .HasConversion(
-                    b => b.Amount,
-                    a => Money.Create(a).Value);
+                .HasConversion(b => b.Amount, a => Money.FromStorage(a));
 
             entity
-                .Property<PinCode?>("_pinCode")
-                .HasColumnName("PinCode")
-                .HasMaxLength(4)
-                .IsRequired(false)
-                .HasConversion(
-                    p => p == null ? null : p.Value.Value,
-                    v => v == null ? null : PinCode.Create(v).Value);
+                .Property<string?>(PinHashProperty)
+                .HasColumnName("PinHash")
+                .HasMaxLength(64)
+                .IsRequired(false);
             entity
                 .Property<PasswordHash?>("_password")
                 .HasColumnName("PasswordHash")
                 .IsRequired(false)
                 .HasConversion(
                     h => h == null ? null : h.Value.Value,
-                    v => v == null ? null : new PasswordHash(v));
+                    v => v == null ? null : new PasswordHash(v)
+                );
+        });
+
+        modelBuilder.Entity<MoneyOperation>(entity =>
+        {
+            entity.ToTable("money_operations");
+            entity.HasKey(o => o.Id).HasName(MoneyOperationKey);
+            entity.Property(o => o.Id).ValueGeneratedNever();
+            entity.Property(o => o.Type).HasConversion<string>().HasMaxLength(32);
+            entity.Property(o => o.Amount).HasPrecision(18, 2);
         });
 
         modelBuilder.Entity<Transaction>(entity =>
@@ -59,13 +69,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(t => t.Id).ValueGeneratedNever();
 
             entity.Property(t => t.AccountId);
-            entity.Property(t => t.Timestamp).HasColumnType("timestamp with time zone").IsRequired();
+            entity
+                .Property(t => t.Timestamp)
+                .HasColumnType("timestamp with time zone")
+                .IsRequired();
 
             entity
                 .Property(t => t.Amount)
-                .HasConversion(
-                    m => m.Amount,
-                    d => Money.Create(d).Value)
+                .HasConversion(m => m.Amount, d => Money.FromStorage(d))
                 .HasPrecision(18, 2);
 
             entity
@@ -73,11 +84,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 .HasValue<DepositTransaction>("Deposit")
                 .HasValue<WithdrawTransaction>("Withdraw");
 
+            entity.HasOne<MoneyOperation>().WithMany().HasForeignKey(t => t.OperationId);
             entity
-                .HasIndex(t => new { t.AccountId, t.Timestamp })
-                .IsDescending();
-
-            entity.HasIndex(t => t.AccountId);
+                .HasIndex(t => new
+                {
+                    t.AccountId,
+                    t.Timestamp,
+                    t.Id,
+                })
+                .IsDescending(false, true, true);
         });
     }
 }

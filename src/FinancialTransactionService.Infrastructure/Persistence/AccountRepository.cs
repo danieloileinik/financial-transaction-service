@@ -24,4 +24,10 @@ public class AccountRepository(AppDbContext dbContext) : IAccountRepository
 
     public Task<Account?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
         dbContext.Accounts.FirstOrDefaultAsync(a => a.Id == id, ct);
+
+    public async Task<IReadOnlyList<Account>> GetForTransferAsync(
+        Guid sender,
+        Guid receiver,
+        CancellationToken ct
+    ) => await dbContext.Accounts.Where(a => a.Id == sender || a.Id == receiver).ToListAsync(ct);
 }

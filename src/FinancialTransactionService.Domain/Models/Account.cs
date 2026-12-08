@@ -9,13 +9,9 @@ public class Account
 {
     private PasswordHash? _password;
 
-    private PinCode? _pinCode;
+    private string? _pinHash;
 
-    public Account()
-    {
-        var money = Money.Create(0);
-        Balance = money.Value;
-    }
+    public Account() { }
 
     public Account(Money balance)
     {
@@ -38,24 +34,37 @@ public class Account
         IsLocked = false;
     }
 
-    public void SetPin(PinCode pinCode)
+    public ErrorOr<Success> SetPin(PinCode pin, IPinHasher pinHasher, PinCode? current = null)
     {
-        _pinCode = pinCode;
+        if (_pinHash is not null && (current is null || !VerifyPin(current.Value, pinHasher)))
+            return AccountErrors.IncorrectPin;
+
+        _pinHash = pinHasher.Hash(Id, pin);
+        return Result.Success;
     }
 
-    public bool VerifyPin(PinCode pinCode)
+    public bool VerifyPin(PinCode pin, IPinHasher pinHasher)
     {
-        return _pinCode?.Value == pinCode.Value;
+        return _pinHash is not null && pinHasher.Verify(Id, pin, _pinHash);
     }
 
-    public void SetPassword(string password, IPasswordHasher passwordHasher)
+    public ErrorOr<Success> SetPassword(string password, IPasswordHasher passwordHasher)
     {
+        if (_password is not null)
+            return AccountErrors.PasswordAlreadySet;
+
         _password = new PasswordHash(passwordHasher.Hash(password));
+        return Result.Success;
     }
 
-    public ErrorOr<Success> ChangePassword(string oldPassword, string newPassword, IPasswordHasher passwordHasher)
+    public ErrorOr<Success> ChangePassword(
+        string oldPassword,
+        string newPassword,
+        IPasswordHasher passwordHasher
+    )
     {
-        if (!VerifyPassword(oldPassword, passwordHasher)) return AccountErrors.IncorrectPassword;
+        if (!VerifyPassword(oldPassword, passwordHasher))
+            return AccountErrors.IncorrectPassword;
 
         _password = new PasswordHash(passwordHasher.Hash(newPassword));
         return Result.Success;
@@ -69,19 +78,26 @@ public class Account
 
     public ErrorOr<Success> Deposit(Money money)
     {
-        if (IsLocked) return AccountErrors.Locked;
+        if (IsLocked)
+            return AccountErrors.Locked;
 
-        Balance = Balance.IncreaseAmount(money);
+        var balance = Balance.IncreaseAmount(money);
+        if (balance.IsError)
+            return balance.FirstError;
+
+        Balance = balance.Value;
 
         return Result.Success;
     }
 
     public ErrorOr<Success> Withdraw(Money money)
     {
-        if (IsLocked) return AccountErrors.Locked;
+        if (IsLocked)
+            return AccountErrors.Locked;
 
         var balance = Balance.DecreaseAmount(money);
-        if (balance.IsError) return AccountErrors.InsufficientFunds;
+        if (balance.IsError)
+            return AccountErrors.InsufficientFunds;
         Balance = balance.Value;
 
         return Result.Success;

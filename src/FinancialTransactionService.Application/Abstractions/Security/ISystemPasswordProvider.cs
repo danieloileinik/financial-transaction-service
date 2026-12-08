@@ -2,5 +2,7 @@
 
 public interface ISystemPasswordProvider
 {
-    string Password { get; }
+    bool VerifyAdmin(string password);
+
+    bool VerifyAtm(string password);
 }

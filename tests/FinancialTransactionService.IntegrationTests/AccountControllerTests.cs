@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FinancialTransactionService.Application.Dto.Requests;
 using FinancialTransactionService.Application.Dto.Responses;
+using FinancialTransactionService.Application.UseCases.Transactions.Transfer;
 using FinancialTransactionService.Domain.ValueObjects;
 using FinancialTransactionService.Infrastructure.Persistence;
 using FluentAssertions;
@@ -10,7 +11,8 @@ using Xunit;
 
 namespace FinancialTransactionService.IntegrationTests;
 
-public class AccountControllerTests(CustomWebApplicationFactory factory) : IClassFixture<CustomWebApplicationFactory>
+[Collection(nameof(PostgreSqlCollection))]
+public class AccountControllerTests(CustomWebApplicationFactory factory)
 {
     [Fact]
     public async Task GetBalance_AsUser_Returns200WithBalance()
@@ -29,15 +31,19 @@ public class AccountControllerTests(CustomWebApplicationFactory factory) : IClas
     }
 
     [Fact]
-    public async Task Deposit_AsUser_Returns204AndUpdatesBalance()
+    public async Task Deposit_AsAtm_Returns204AndUpdatesBalance()
     {
         // Arrange
         var accountId = await factory.CreateTestAccountAsync();
-        var client = factory.CreateAuthenticatedUser(accountId);
-        var request = new MoneyOperationRequest(500m);
+        using var client = factory.CreateAuthenticatedAtm();
+        var request = new AtmDepositRequest(accountId, 500m);
 
         // Act
-        var response = await client.PostAsJsonAsync("/api/accounts/deposit/atm", request);
+        using var response = await client.SendMoneyAsync(
+            HttpMethod.Post,
+            "/api/accounts/deposit/atm",
+            request
+        );
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -67,7 +73,11 @@ public class AccountControllerTests(CustomWebApplicationFactory factory) : IClas
         var request = new TransferRequest(receiverId, new MoneyOperationRequest(300m));
 
         // Act
-        var response = await client.PostAsJsonAsync("/api/accounts/transfer", request);
+        using var response = await client.SendMoneyAsync(
+            HttpMethod.Post,
+            "/api/accounts/transfer",
+            request
+        );
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -89,7 +99,11 @@ public class AccountControllerTests(CustomWebApplicationFactory factory) : IClas
         var request = new TransferRequest(receiverId, new MoneyOperationRequest(500m)); // Balance 0
 
         // Act
-        var response = await client.PostAsJsonAsync("/api/accounts/transfer", request);
+        using var response = await client.SendMoneyAsync(
+            HttpMethod.Post,
+            "/api/accounts/transfer",
+            request
+        );
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden); // Assuming ErrorHandler returns 403 for Forbidden
@@ -112,7 +126,11 @@ public class AccountControllerTests(CustomWebApplicationFactory factory) : IClas
         var request = new TransferRequest(fakeReceiverId, new MoneyOperationRequest(200m));
 
         // Act
-        var response = await client.PostAsJsonAsync("/api/accounts/transfer", request);
+        using var response = await client.SendMoneyAsync(
+            HttpMethod.Post,
+            "/api/accounts/transfer",
+            request
+        );
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);

@@ -1,3 +1,4 @@
+using FinancialTransactionService.Application.Abstractions.Security;
 using FinancialTransactionService.Application.Dto.Requests;
 using FinancialTransactionService.Application.Dto.Responses;
 using FinancialTransactionService.Application.UseCases.Accounts;
@@ -7,33 +8,33 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FinancialTransactionService.Presentation.Controllers;
 
-[Authorize(Policy = "AdminOnly")]
+[Authorize(Policy = SecurityRoles.Admin)]
 [ApiController]
 [Route("api/admin/accounts")]
 public class AdminAccountController(
     DeleteAccountHandler deleteAccountHandler,
     CreateAccountHandler createAccountHandler,
     LockAccountHandler lockAccountHandler,
-    DepositMoneyHandler depositMoneyHandler,
-    WithdrawMoneyHandler withdrawMoneyHandler,
-    ViewTransactionsHandler viewTransactionsHandler) : ControllerBase
+    ChangeBalanceHandler changeBalanceHandler,
+    ViewTransactionsHandler viewTransactionsHandler
+) : ControllerBase
 {
     [HttpPost("")]
-    public async Task<ActionResult<AccountResponse>> CreateAccount([FromQuery] CancellationToken ct = default)
+    public async Task<ActionResult<AccountResponse>> CreateAccount(CancellationToken ct)
     {
-        var accountId = await createAccountHandler.Execute(ct);
-        return Ok(accountId.Value);
+        var result = await createAccountHandler.Execute(ct);
+        return result.IsError ? ErrorHandler.Handle(result) : Ok(result.Value);
     }
 
     [HttpPost("{id:guid}/lock")]
-    public async Task<IActionResult> LockAccount([FromRoute] Guid id, [FromQuery] CancellationToken ct = default)
+    public async Task<IActionResult> LockAccount([FromRoute] Guid id, CancellationToken ct)
     {
         var result = await lockAccountHandler.Lock(id, ct);
         return result.IsError ? ErrorHandler.Handle(result) : NoContent();
     }
 
     [HttpPost("{id:guid}/unlock")]
-    public async Task<IActionResult> UnlockAccount(Guid id, [FromQuery] CancellationToken ct = default)
+    public async Task<IActionResult> UnlockAccount(Guid id, CancellationToken ct)
     {
         var result = await lockAccountHandler.Unlock(id, ct);
         return result.IsError ? ErrorHandler.Handle(result) : NoContent();
@@ -50,12 +51,11 @@ public class AdminAccountController(
     public async Task<IActionResult> AdjustBalance(
         Guid id,
         [FromBody] MoneyOperationRequest request,
-        [FromQuery] CancellationToken ct = default)
+        [FromHeader(Name = "Idempotency-Key")] Guid operationId,
+        CancellationToken ct
+    )
     {
-        var result = request.Amount <= 0
-            ? await withdrawMoneyHandler.Execute(id, new MoneyOperationRequest(Math.Abs(request.Amount)), ct)
-            : await depositMoneyHandler.Execute(id, request, ct);
-
+        var result = await changeBalanceHandler.AdjustByAdmin(id, request.Amount, operationId, ct);
         return result.IsError ? ErrorHandler.Handle(result) : NoContent();
     }
 
@@ -63,7 +63,8 @@ public class AdminAccountController(
     public async Task<ActionResult<TransactionsResponse>> GetAccountTransactions(
         Guid id,
         [FromQuery] TransactionRequest? request = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         var result = await viewTransactionsHandler.Execute(id, request, ct);
         return result.IsError ? ErrorHandler.Handle(result) : Ok(result.Value);

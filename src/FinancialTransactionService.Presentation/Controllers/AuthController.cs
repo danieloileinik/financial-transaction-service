@@ -2,23 +2,33 @@ using FinancialTransactionService.Application.Abstractions.Security;
 using FinancialTransactionService.Application.Dto.Requests;
 using FinancialTransactionService.Application.UseCases.Accounts;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace FinancialTransactionService.Presentation.Controllers;
 
 [ApiController]
 [Route("/api/auth")]
+[EnableRateLimiting(PresentationServices.CredentialRateLimit)]
 public class AuthController(
     ISystemPasswordProvider passwordProvider,
     ITokenService tokenService,
-    AccessAccountHandler accessAccountHandler) : ControllerBase
+    AccessAccountHandler accessAccountHandler,
+    AccountPinRateLimiter pinRateLimiter
+) : ControllerBase
 {
     [HttpPost("user/atm")]
     public async Task<IActionResult> GetUserJwt(
         [FromBody] UserAuthRequest.UserAtmAuthRequest request,
-        [FromQuery] CancellationToken ct = default)
+        CancellationToken ct
+    )
     {
+        using var attempt = pinRateLimiter.Acquire(request.AccountId);
+        if (!attempt.IsAcquired)
+            return StatusCode(StatusCodes.Status429TooManyRequests);
+
         var result = await accessAccountHandler.GetFromAtmAsync(request, ct);
-        if (result.IsError) return ErrorHandler.Handle(result);
+        if (result.IsError)
+            return ErrorHandler.Handle(result);
 
         var token = tokenService.GenerateUserToken(request.AccountId);
         return Ok(token);
@@ -27,22 +37,32 @@ public class AuthController(
     [HttpPost("user/online")]
     public async Task<IActionResult> GetUserJwt(
         [FromBody] UserAuthRequest.UserOnlineAuthRequest request,
-        [FromQuery] CancellationToken ct = default)
+        CancellationToken ct
+    )
     {
         var result = await accessAccountHandler.GetOnline(request, ct);
-        if (result.IsError) return ErrorHandler.Handle(result);
+        if (result.IsError)
+            return ErrorHandler.Handle(result);
 
         var token = tokenService.GenerateUserToken(request.AccountId);
         return Ok(token);
     }
 
     [HttpPost("admin")]
-    public IActionResult GetAdminJwt([FromBody] AdminAuthRequest? request)
+    public IActionResult GetAdminJwt([FromBody] SystemAuthRequest request)
     {
-        if (request is null) return BadRequest("Request body is required");
+        if (!passwordProvider.VerifyAdmin(request.Password))
+            return Unauthorized("Invalid admin password");
 
-        if (request.Password != passwordProvider.Password) return Unauthorized("Invalid admin password");
-        var token = tokenService.GenerateAdminToken();
-        return Ok(token);
+        return Ok(tokenService.GenerateAdminToken());
+    }
+
+    [HttpPost("atm")]
+    public IActionResult GetAtmJwt([FromBody] SystemAuthRequest request)
+    {
+        if (!passwordProvider.VerifyAtm(request.Password))
+            return Unauthorized("Invalid ATM password");
+
+        return Ok(tokenService.GenerateAtmToken());
     }
 }

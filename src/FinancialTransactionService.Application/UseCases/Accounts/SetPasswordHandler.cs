@@ -9,18 +9,20 @@ namespace FinancialTransactionService.Application.UseCases.Accounts;
 public class SetPasswordHandler(
     IAccountRepository accountRepository,
     IPasswordHasher passwordHasher,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork
+)
 {
     public async Task<ErrorOr<Success>> Execute(
         Guid accountId,
         SetPasswordRequest request,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         var account = await accountRepository.GetByIdAsync(accountId, ct);
-        if (account is null) return AccountErrors.NotFound(accountId);
+        if (account is null)
+            return AccountErrors.NotFound(accountId);
 
-        account.SetPassword(request.Password, passwordHasher);
-        await unitOfWork.SaveChangesAsync(ct);
-        return Result.Success;
+        var result = account.SetPassword(request.Password, passwordHasher);
+        return result.IsError ? result : await unitOfWork.SaveChangesAsync(ct);
     }
 }

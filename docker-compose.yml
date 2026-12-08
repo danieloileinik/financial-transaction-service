@@ -1,8 +1,14 @@
 services:
   finservice:
-    image: finservice:latest
+    image: ${FINSERVICE_IMAGE:?Set FINSERVICE_IMAGE to the release image}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     env_file:
       - .env.production
+    environment:
+      ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection:?Set the PostgreSQL connection string}
+      JwtSettings__SecretKey: ${JwtSettings__SecretKey:?Set the JWT signing key}
+      Security__AdminPassword: ${Security__AdminPassword:?Set the administrator password}
+      Security__AtmPassword: ${Security__AtmPassword:?Set the ATM password}
+      Security__PinHashKey: ${Security__PinHashKey:?Set the PIN hashing key}
     restart: unless-stopped

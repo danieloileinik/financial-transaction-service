@@ -1,11 +1,13 @@
-﻿using ErrorOr;
+﻿using System;
+using ErrorOr;
 using FinancialTransactionService.Domain.Errors;
 
 namespace FinancialTransactionService.Domain.ValueObjects;
 
 public readonly record struct Money
 {
-    private const decimal MaxAmount = 5000000;
+    private const decimal MaxOperationAmount = 5_000_000m;
+    private const decimal MaxStoredAmount = 9_999_999_999_999_999.99m;
 
     private Money(decimal amount)
     {
@@ -19,13 +21,30 @@ public readonly record struct Money
         return Create(Amount - amount.Amount);
     }
 
-    public Money IncreaseAmount(Money amount)
+    public ErrorOr<Money> IncreaseAmount(Money amount)
     {
-        return new Money(Amount + amount.Amount);
+        return Create(Amount + amount.Amount);
     }
 
     public static ErrorOr<Money> Create(decimal amount)
     {
-        return amount is > MaxAmount or < 0 ? ValueObjectErrors.InvalidMoneyAmount : new Money(amount);
+        return amount is > MaxStoredAmount or < 0 || decimal.Round(amount, 2) != amount
+            ? ValueObjectErrors.InvalidMoneyAmount
+            : new Money(amount);
+    }
+
+    public static ErrorOr<Money> CreateOperationAmount(decimal amount)
+    {
+        return amount is <= 0 or > MaxOperationAmount
+            ? ValueObjectErrors.InvalidOperationAmount
+            : Create(amount);
+    }
+
+    public static Money FromStorage(decimal amount)
+    {
+        var money = Create(amount);
+        return money.IsError
+            ? throw new InvalidOperationException("Invalid stored monetary amount.")
+            : money.Value;
     }
 }

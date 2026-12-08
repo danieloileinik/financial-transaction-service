@@ -2,7 +2,9 @@ namespace FinancialTransactionService.Application.Abstractions.Security;
 
 public interface ITokenService
 {
-    public string GenerateUserToken(Guid accountId, string role = "User");
+    string GenerateUserToken(Guid accountId);
 
-    public string GenerateAdminToken();
+    string GenerateAdminToken();
+
+    string GenerateAtmToken();
 }

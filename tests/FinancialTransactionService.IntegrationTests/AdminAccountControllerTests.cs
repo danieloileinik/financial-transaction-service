@@ -9,8 +9,8 @@ using Xunit;
 
 namespace FinancialTransactionService.IntegrationTests;
 
+[Collection(nameof(PostgreSqlCollection))]
 public class AdminAccountControllerTests(CustomWebApplicationFactory factory)
-    : IClassFixture<CustomWebApplicationFactory>
 {
     [Fact]
     public async Task CreateAccount_AsAdmin_Returns200WithAccountId()
@@ -77,7 +77,11 @@ public class AdminAccountControllerTests(CustomWebApplicationFactory factory)
         var request = new MoneyOperationRequest(1000m);
 
         // Act
-        var response = await client.PutAsJsonAsync($"/api/admin/accounts/{accountId}/balance", request);
+        using var response = await client.SendMoneyAsync(
+            HttpMethod.Put,
+            $"/api/admin/accounts/{accountId}/balance",
+            request
+        );
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);

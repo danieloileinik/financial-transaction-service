@@ -6,23 +6,27 @@ namespace FinancialTransactionService.Application.UseCases.Accounts;
 
 public class LockAccountHandler(IAccountRepository accountRepository, IUnitOfWork unitOfWork)
 {
-    public async Task<ErrorOr<Success>> Lock(Guid accountId, CancellationToken ct = default)
+    public Task<ErrorOr<Success>> Lock(Guid accountId, CancellationToken ct = default) =>
+        SetLocked(accountId, true, ct);
+
+    public Task<ErrorOr<Success>> Unlock(Guid accountId, CancellationToken ct = default) =>
+        SetLocked(accountId, false, ct);
+
+    private async Task<ErrorOr<Success>> SetLocked(
+        Guid accountId,
+        bool locked,
+        CancellationToken ct
+    )
     {
         var account = await accountRepository.GetByIdAsync(accountId, ct);
-        if (account is null) return AccountErrors.NotFound(accountId);
+        if (account is null)
+            return AccountErrors.NotFound(accountId);
 
-        account.Lock();
-        await unitOfWork.SaveChangesAsync(ct);
-        return Result.Success;
-    }
+        if (locked)
+            account.Lock();
+        else
+            account.Unlock();
 
-    public async Task<ErrorOr<Success>> Unlock(Guid accountId, CancellationToken ct = default)
-    {
-        var account = await accountRepository.GetByIdAsync(accountId, ct);
-        if (account is null) return AccountErrors.NotFound(accountId);
-
-        account.Unlock();
-        await unitOfWork.SaveChangesAsync(ct);
-        return Result.Success;
+        return await unitOfWork.SaveChangesAsync(ct);
     }
 }
